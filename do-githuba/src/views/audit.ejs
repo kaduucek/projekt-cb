@@ -1,0 +1,71 @@
+<%- include('partials/header') %>
+<div class="card">
+  <div class="card-head">
+    <h1>Dziennik zdarzeń bezpieczeństwa</h1>
+    <form method="get" action="/audit/verify" class="inline"><button class="btn" type="submit">🔒 Weryfikacja integralności</button></form>
+  </div>
+  <p class="muted small">
+    Czas w UTC. Dziennika nie można wyłączyć, edytować ani usuwać z niego wpisów – możliwe jest tylko
+    przeglądanie, eksport i weryfikacja (te operacje też są rejestrowane).
+  </p>
+
+  <form method="get" action="/audit" class="filters">
+    <label>Użytkownik
+      <select name="login">
+        <option value="">— wszyscy —</option>
+        <% logins.forEach((l) => { %><option value="<%= l %>" <%= filters.login.toLowerCase() === l.toLowerCase() ? 'selected' : '' %>><%= l %></option><% }) %>
+      </select>
+    </label>
+    <label>Od (UTC)<input type="date" name="from" value="<%= filters.from %>"></label>
+    <label>Do (UTC)<input type="date" name="to" value="<%= filters.to %>"></label>
+    <label>Typ zdarzenia
+      <select name="event">
+        <option value="">— wszystkie —</option>
+        <% Object.entries(groups).forEach(([category, items]) => { %>
+          <optgroup label="<%= category %>">
+            <% items.forEach((i) => { %><option value="<%= i.code %>" <%= filters.event === i.code ? 'selected' : '' %>><%= i.label %></option><% }) %>
+          </optgroup>
+        <% }) %>
+      </select>
+    </label>
+    <label>Wynik
+      <select name="result">
+        <option value="">— każdy —</option>
+        <option value="SUKCES" <%= filters.result === 'SUKCES' ? 'selected' : '' %>>SUKCES</option>
+        <option value="BŁĄD" <%= filters.result === 'BŁĄD' ? 'selected' : '' %>>BŁĄD</option>
+      </select>
+    </label>
+    <div class="filter-buttons">
+      <button type="submit" class="btn">Filtruj</button>
+      <a href="/audit" class="btn-link">Wyczyść</a>
+    </div>
+  </form>
+
+  <div class="export-bar">
+    <span>Znaleziono: <strong><%= total %></strong> <% if (total > limit) { %>(pokazano <%= limit %> najnowszych – pełna lista w eksporcie)<% } %></span>
+    <span>
+      Eksport z bieżącymi filtrami:
+      <a class="btn small-btn" href="/audit/export?format=csv<%= queryString ? '&' + queryString : '' %>">⬇ CSV</a>
+      <a class="btn small-btn" href="/audit/export?format=json<%= queryString ? '&' + queryString : '' %>">⬇ JSON</a>
+    </span>
+  </div>
+
+  <div class="table-wrap">
+  <table class="audit-table">
+    <tr><th>Nr</th><th>Czas (UTC)</th><th>Użytkownik</th><th>Zdarzenie</th><th>Opis</th><th>IP</th><th>Wynik</th></tr>
+    <% entries.forEach((e) => { %>
+      <tr>
+        <td class="small"><%= e.id %></td>
+        <td class="small nowrap"><%= formatUtc(e.ts_utc) %></td>
+        <td><%= e.login || '—' %></td>
+        <td><%= e.label %><br><code class="small muted"><%= e.event %></code></td>
+        <td class="small"><%= e.details || '' %></td>
+        <td class="small nowrap"><%= e.ip || '—' %></td>
+        <td><span class="badge <%= e.result === 'BŁĄD' ? 'red' : 'green' %>"><%= e.result %></span></td>
+      </tr>
+    <% }) %>
+    <% if (entries.length === 0) { %><tr><td colspan="7" class="muted">Brak zdarzeń dla wybranych filtrów.</td></tr><% } %>
+  </table>
+  </div>
+</div>
+<%- include('partials/footer') %>

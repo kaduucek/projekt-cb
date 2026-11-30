@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> – System CB</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a href="/" class="brand">🔐 System CB</a>
+  <% if (locals.currentUser) { %>
+    <nav>
+            <% if (can('articles.read')) { %><a href="/articles">Dokumenty</a><% } %>
+      <% if (can('users.manage')) { %><a href="/admin/users">Użytkownicy</a><% } %>
+      <% if (can('settings.manage')) { %><a href="/admin/settings">Ustawienia</a><% } %>
+      <% if (can('reports.view')) { %>
+        <a href="/audit">Dziennik</a>
+        <a href="/admin/alerts">Alerty<% if (locals.openAlerts && openAlerts.length) { %> <span class="badge red"><%= openAlerts.length %></span><% } %></a>
+      <% } %>
+      <span>👤 <%= currentUser.login %> (<%= currentUser.roles.join(', ') %>)</span>
+      <a href="/change-password">Zmień hasło</a>
+      <span class="timer" id="session-timer" data-idle-minutes="<%= idleMinutes %>"></span>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="_csrf" value="<%= locals.csrfToken %>">
+        <button type="submit" class="btn-link">Wyloguj</button>
+      </form>
+    </nav>
+  <% } %>
+</header>
+<main class="container">
+  <% if (locals.openAlerts && openAlerts.length) { %>
+    <%# Moduł 3: kanał alertów – komunikat w panelu administratora %>
+    <div class="alert-banner" role="alert">
+      <strong>⚠ <%= openAlerts.length === 1 ? 'Nowy alert bezpieczeństwa' : `Nowe alerty bezpieczeństwa: ${openAlerts.length}` %></strong>
+      <span><%= openAlerts[0].message %></span>
+      <a href="/admin/alerts">Zobacz alerty →</a>
+    </div>
+  <% } %>
+  <% if (locals.flash) { %>
+    <p class="alert <%= flash.type %>"><%= flash.message %></p>
+  <% } %>

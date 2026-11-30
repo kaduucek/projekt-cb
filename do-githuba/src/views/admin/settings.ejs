@@ -1,0 +1,81 @@
+<%- include('../partials/header') %>
+<div class="card narrow">
+  <h1>Ustawienia bezpieczeństwa</h1>
+
+  <% if (errors.length > 0) { %>
+    <div class="alert error"><ul><% errors.forEach((e) => { %><li><%= e %></li><% }) %></ul></div>
+  <% } %>
+
+  <form method="post" action="/admin/settings">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <label class="checkbox">
+      <input type="checkbox" name="password_policy_enabled" <%= values.password_policy_enabled ? 'checked' : '' %>>
+      Włącz politykę haseł z wariantu 7
+    </label>
+    <small class="muted">Minimum 14 znaków i różnica co najmniej 4 znaków względem starego hasła
+      (odległość Levenshteina). Gdy wyłączona, obowiązuje tylko minimum NIST (8 znaków),
+      lista haseł zakazanych i historia haseł.</small>
+
+    <label for="password_expiry_days">Ważność hasła (dni)</label>
+    <input type="number" id="password_expiry_days" name="password_expiry_days"
+           min="0" max="365" value="<%= values.password_expiry_days %>" required>
+    <small class="muted">0 = hasło nie wygasa. NIST SP 800-63B nie zaleca okresowej zmiany haseł.</small>
+
+    <label for="session_idle_minutes">Wylogowanie po bezczynności (minuty)</label>
+    <input type="number" id="session_idle_minutes" name="session_idle_minutes"
+           min="1" max="240" value="<%= values.session_idle_minutes %>" required>
+
+    <label for="password_history_count">Ile poprzednich haseł pamiętać</label>
+    <input type="number" id="password_history_count" name="password_history_count"
+           min="1" max="24" value="<%= values.password_history_count %>" required>
+
+    <h3>Ochrona przed botami (moduł 2)</h3>
+
+    <label for="max_failed_attempts">Limit błędnych logowań na konto</label>
+    <input type="number" id="max_failed_attempts" name="max_failed_attempts"
+           min="1" max="20" value="<%= values.max_failed_attempts %>" required>
+    <small class="muted">Po tylu kolejnych błędnych hasłach konto jest blokowane na 15 minut.</small>
+
+    <label for="ip_max_failed_attempts">Limit nieudanych prób z jednego adresu IP</label>
+    <input type="number" id="ip_max_failed_attempts" name="ip_max_failed_attempts"
+           min="0" max="1000" value="<%= values.ip_max_failed_attempts %>" required>
+    <small class="muted">Liczone w oknie 15 minut, niezależnie od loginu (ochrona przed password spraying).
+      Po przekroczeniu adres jest blokowany na 15 minut. 0 = wyłączony.</small>
+
+    <button type="submit" class="btn">Zapisz ustawienia</button>
+  </form>
+</div>
+
+<div class="card narrow">
+  <h2>Zablokowane adresy IP</h2>
+  <% if (ipBlocks.length === 0) { %>
+    <p class="muted">Brak aktywnych blokad.</p>
+  <% } else { %>
+    <table>
+      <tr><th>Adres IP</th><th>Blokada do</th><th></th></tr>
+      <% ipBlocks.forEach((b) => { %>
+        <tr>
+          <td><code><%= b.ip %></code></td>
+          <td class="small"><%= formatDate(b.blocked_until) %></td>
+          <td>
+            <form method="post" action="/admin/ip-blocks/unblock" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <input type="hidden" name="ip" value="<%= b.ip %>">
+              <button type="submit" class="btn-link">Odblokuj</button>
+            </form>
+          </td>
+        </tr>
+      <% }) %>
+    </table>
+  <% } %>
+
+  <h2>Integracje</h2>
+  <ul class="rules">
+    <li>Zmiana hasła chroniona przez: <strong><%= integrations.humanCheckProvider === 'turnstile' ? 'Cloudflare Turnstile' : 'Google reCAPTCHA v2' %></strong>
+      <% if (integrations.humanCheckTestKey) { %><span class="badge yellow">klucze testowe</span><% } else { %><span class="badge green">własne klucze</span><% } %></li>
+    <li>Alert Canarytokens dla konta-pułapki:
+      <% if (integrations.canaryConfigured) { %><span class="badge green">skonfigurowany</span><% } else { %><span class="badge red">brak CANARY_LOGIN_URL</span><% } %></li>
+  </ul>
+</div>
+<%- include('../partials/footer') %>

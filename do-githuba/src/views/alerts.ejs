@@ -1,0 +1,34 @@
+<%- include('partials/header') %>
+<div class="card">
+  <h1>Alerty bezpieczeństwa</h1>
+  <p class="muted small">
+    Reguły detekcji: <strong><%= ruleNames.FAILED_LOGINS %></strong> oraz <strong><%= ruleNames.PASSWORD_CHANGES %></strong> (wariant 7).
+    Dodatkowo: ingerencja w dziennik i alerty Canarytokens. Każdy alert jest też zapisany w dzienniku zdarzeń.
+  </p>
+  <div class="table-wrap">
+  <table>
+    <tr><th>Nr</th><th>Czas (UTC)</th><th>Reguła</th><th>Konto</th><th>Komunikat</th><th>Status</th></tr>
+    <% list.forEach((a) => { %>
+      <tr class="<%= a.acknowledged_at ? '' : 'row-bad' %>">
+        <td><%= a.id %></td>
+        <td class="small nowrap"><%= formatUtc(a.ts_utc) %></td>
+        <td class="small"><%= ruleNames[a.rule] || a.rule %></td>
+        <td><%= a.login || '—' %></td>
+        <td class="small"><%= a.message %></td>
+        <td>
+          <% if (a.acknowledged_at) { %>
+            <span class="badge green">potwierdzony</span><br><span class="small muted"><%= a.acknowledged_by %>, <%= formatUtc(a.acknowledged_at) %></span>
+          <% } else { %>
+            <form method="post" action="/admin/alerts/<%= a.id %>/ack" class="inline">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn small-btn">Potwierdź</button>
+            </form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+    <% if (list.length === 0) { %><tr><td colspan="6" class="muted">Brak alertów.</td></tr><% } %>
+  </table>
+  </div>
+</div>
+<%- include('partials/footer') %>

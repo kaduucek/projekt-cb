@@ -1,0 +1,52 @@
+<%- include('partials/header') %>
+<div class="card">
+  <h1>Weryfikacja integralności dziennika</h1>
+  <p>
+    Dla każdego dnia (UTC) aplikacja zapisuje skrót <strong>SHA-256</strong> wszystkich wpisów z tego dnia
+    w osobnym pliku <code><%= hashDir %>/RRRR-MM-DD.json</code>, razem z liczbą wpisów i ich numerami.
+    Weryfikacja ponownie liczy skróty z bazy i porównuje je z plikami.
+  </p>
+  <form method="post" action="/audit/verify">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit" class="btn">▶ Uruchom weryfikację całego dziennika</button>
+    <a href="/audit" class="btn-link">← Wróć do dziennika</a>
+  </form>
+</div>
+
+<% if (report) { %>
+  <div class="card">
+    <% if (report.ok) { %>
+      <p class="alert success verify-result">✅ <strong>Dziennik nienaruszony.</strong> Sprawdzone dni: <%= report.days.length %>.</p>
+    <% } else { %>
+      <p class="alert error verify-result">❌ <strong>Wykryto ingerencję w dziennik!</strong>
+        Naruszone dni: <%= report.days.filter((d) => !d.ok).map((d) => d.day).join(', ') %>.</p>
+    <% } %>
+    <p class="muted small">Weryfikacja: <%= formatUtc(report.checkedAtUtc) %></p>
+
+    <div class="table-wrap">
+    <table>
+      <tr><th>Dzień (UTC)</th><th>Wpisy w bazie</th><th>Wpisy w pliku</th><th>Skrót SHA-256</th><th>Wynik</th></tr>
+      <% report.days.forEach((d) => { %>
+        <tr class="<%= d.ok ? '' : 'row-bad' %>">
+          <td class="nowrap"><%= d.day %></td>
+          <td><%= d.count %></td>
+          <td><%= d.storedCount === null ? '—' : d.storedCount %></td>
+          <td class="small hash">
+            zapisany: <code><%= d.storedHash || 'brak' %></code><br>
+            obliczony: <code><%= d.currentHash || 'brak wpisów' %></code>
+          </td>
+          <td>
+            <% if (d.ok) { %><span class="badge green">OK</span>
+            <% } else { %>
+              <span class="badge red">NARUSZONY</span>
+              <ul class="small problems"><% d.problems.forEach((p) => { %><li><%= p %></li><% }) %></ul>
+            <% } %>
+            <% if (d.unsealed) { %><div class="small muted">wpisy niechronione skrótem (po wykryciu ingerencji): <%= d.unsealed %></div><% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </table>
+    </div>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

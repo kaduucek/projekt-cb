@@ -1,0 +1,67 @@
+<%- include('partials/header') %>
+<div class="card narrow">
+  <h1>Logowanie</h1>
+
+  <% if (info) { %><p class="alert info"><%= info %></p><% } %>
+  <% if (error) { %><p class="alert error"><%= error %></p><% } %>
+  <% if (lock) { %>
+    <p class="alert error">
+      <%= lock.text %><br>
+      Spróbuj ponownie za <strong data-countdown-until="<%= lock.until %>"><%= lock.remaining %></strong>.
+    </p>
+  <% } %>
+
+  <form method="post" action="/login" id="login-form" autocomplete="on">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <label for="login">Login</label>
+    <input type="text" id="login" name="login" value="<%= login %>" required autofocus autocomplete="username">
+
+    <label for="password">Hasło</label>
+    <input type="password" id="password" name="password" required autocomplete="current-password">
+
+    <%# Pole-pułapka: niewidoczne dla człowieka i czytników ekranu, poza kolejnością Tab %>
+    <div class="hp-field" aria-hidden="true">
+      <label for="<%= honeypotField %>">Nie wypełniaj tego pola</label>
+      <input type="text" id="<%= honeypotField %>" name="<%= honeypotField %>" value="" tabindex="-1" autocomplete="off">
+    </div>
+
+    <%# CAPTCHA – wariant 7: test pamięci %>
+    <fieldset class="captcha" id="captcha"
+              data-captcha-id="<%= captcha.id %>"
+              data-length="<%= captcha.length %>"
+              data-display-ms="<%= captcha.displayMs %>">
+      <legend>Test pamięci (CAPTCHA)</legend>
+      <input type="hidden" name="captcha_id" id="captcha_id" value="<%= captcha.id %>">
+      <input type="hidden" name="captcha_answer" id="captcha_answer" value="">
+
+      <p class="small muted" id="captcha-instruction">
+        Kliknij „Pokaż ciąg”. Przez <%= captcha.displayMs / 1000 %> s zobaczysz <%= captcha.length %> symbole –
+        zapamiętaj ich kolejność, a potem odtwórz ją, klikając symbole poniżej.
+      </p>
+
+      <div class="captcha-stage" id="captcha-stage">
+        <button type="button" class="btn" id="captcha-show">👁 Pokaż ciąg</button>
+      </div>
+
+      <div class="captcha-answer" id="captcha-answer-view" aria-live="polite"></div>
+
+      <div class="captcha-buttons" id="captcha-buttons">
+        <% captcha.buttons.forEach((s) => { %>
+          <button type="button" class="captcha-symbol" data-code="<%= s.code %>" title="<%= s.label %>" aria-label="<%= s.label %>" disabled>
+            <%- s.svg %>
+          </button>
+        <% }) %>
+      </div>
+      <div class="captcha-tools">
+        <button type="button" class="btn-link" id="captcha-undo" disabled>↶ Cofnij</button>
+        <button type="button" class="btn-link" id="captcha-new">⟳ Nowy ciąg</button>
+      </div>
+      <noscript><p class="alert error">Test pamięci wymaga włączonej obsługi JavaScriptu.</p></noscript>
+    </fieldset>
+
+    <button type="submit" class="btn" id="login-submit">Zaloguj</button>
+  </form>
+</div>
+<script src="/login-captcha.js"></script>
+<%- include('partials/footer') %>
